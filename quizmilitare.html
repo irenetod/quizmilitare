@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <title>Quiz Interattivo - Militari</title>
+  <style>
+    body { font-family: Arial,sans-serif; background:#f8f9fa; margin:30px;}
+    .question-block { border:1px solid #abd; border-radius:8px; background:#fff; padding:18px; margin-bottom:22px;}
+    .question { font-weight:bold; margin-bottom:12px; }
+    .answers { margin-left:0; padding-left:0;}
+    .answer { list-style:none; border: 1.5px solid #bbb; margin-bottom:7px; padding:10px; border-radius:6px; cursor:pointer; background:#f8fafc; transition:.15s;}
+    .answer:hover { background:#d7e8fa;}
+    .answer.correct { background:#bcf5bf; border:1.5px solid #1d7a1a!important;}
+    .answer.incorrect { background:#f5bcbc; border:1.5px solid #b71b1b!important;}
+    .feedback { margin-top:7px; font-weight:bold;}
+    @media (max-width: 600px) {
+      .question-block {padding:10px;}
+      .answer {padding:7px;}
+    }
+  </style>
+</head>
+<body>
+<h2>Quiz Interattivo (clicca la risposta che ritieni corretta)</h2>
+<div id="quiz-container"></div>
+<script>
+// Domande e risposte (corrette sempre primo indice)
+const questions = [
+  {
+    q: "Quali sono le 4 branche dell'arte militare?",
+    a: [
+      "Organica, Strategica, Tattica, Logistica",
+      "Operativa, Strategica, Logistica, Amministrativa",
+      "Tattica, Amministrativa, Strategica, Operativa",
+      "Tattica, Operativa, Logistica, Pratica"
+    ]
+  },
+  {
+    q: "Quali sono le risorse della logistica?",
+    a: [
+      "Umane, Materiali, Conoscitive",
+      "Finanziarie, Umane, Informatiche",
+      "Logistiche, Amministrative, Tecniche",
+      "Operative, Tecnologiche, Economiche"
+    ]
+  },
+  {
+    q: "Quali sono le funzioni fondamentali della logistica?",
+    a: [
+      "Determinazione dei fabbisogni, Acquisizione, Gestione",
+      "Progettazione, Erogazione, Distribuzione",
+      "Organizzazione, Distribuzione, Controllo",
+      "Analisi, Preparazione, Consegna"
+    ]
+  },
+  {
+    q: "Quali sono i parametri di una scorta?",
+    a: [
+      "Ampiezza logistica, Livello di scorta, Punto di riordino",
+      "Ampiezza numerica, Livello di magazzino, Condizione logistica",
+      "Scorta minima, Scorta intermedia, Scorta massima",
+      "Capacità totale, Flusso logistico, Volume massimo"
+    ]
+  },
+  {
+    q: "Quanti sono i livelli tecnici?",
+    a: [
+      "4",
+      "2",
+      "3",
+      "5"
+    ]
+  },
+  {
+    q: "Come si suddivide la paragrafatura?",
+    a: [
+      "Paragrafi, Sottoparagrafi, Commi, Sotto commi",
+      "Capitoli, Commi, Allegati, Sottocapitoli",
+      "Paragrafi, Commi, Articoli, Appendici",
+      "Punti, Commi, Allegati, Capitoli"
+    ]
+  },
+  {
+    q: "Cos'è il PERSEO3?",
+    a: [
+      "Un'applicazione per automatizzare la gestione dell'orario di servizio, del lavoro straordinario e delle attività del personale in A.M.",
+      "Un programma di addestramento continuo per aviatori",
+      "L'ufficio responsabile delle comunicazioni digitali",
+      "Il software per la gestione delle scorte"
+    ]
+  },
+  {
+    q: "Come si definisce il bilancio dello Stato?",
+    a: [
+      "Un documento giuridico-contabile che elenca ordinatamente le entrate e le spese relative all'attività finanziaria dello Stato in un determinato periodo di tempo",
+      "Una relazione delle attività politiche statali",
+      "Un elenco delle politiche economiche annuali",
+      "Un piano di spese per i ministeri"
+    ]
+  },
+  {
+    q: "Quanti sono i servizi e le divisioni del COMLOG?",
+    a: [
+      "3 divisioni e 4 servizi",
+      "2 divisioni e 3 servizi",
+      "4 divisioni e 4 servizi",
+      "3 divisioni e 2 servizi"
+    ]
+  },
+  {
+    q: "Chi è la massima autorità amministrativa?",
+    a: [
+      "Il Comandante",
+      "Capo Servizio Amministrativo",
+      "Il Cassiere",
+      "Il Direttore di Dipartimento"
+    ]
+  },
+  {
+    q: "Cos'è la merceologia?",
+    a: [
+      "Ogni bene suscettibile di valutazione economica (viene utilizzato per fare economia)",
+      "La scienza dei processi industriali plastici",
+      "Lo studio dei materiali pericolosi solo in ambito commerciale",
+      "L'analisi statistica dei magazzini"
+    ]
+  },
+  {
+    q: "Qual è lo strumento con cui approcciare al diritto?",
+    a: [
+      "Dottrina, Norma, Giurisprudenza",
+      "Codice, Circolare, Statuto",
+      "Manuale operativo, Protocollo, Appendice",
+      "Normativa, Check-list, Circolare"
+    ]
+  },
+  {
+    q: "Qual è la definizione di retribuzione militare?",
+    a: [
+      "È commisurato al ruolo, grado, posizione economica del militare ed è conseguente al provvedimento formale di nomina all'assunzione effettiva del servizio, e al progredire della carriera",
+      "Importo determinato dal Ministero delle finanze su base annuale",
+      "Stipendio fisso aumentato ogni due anni",
+      "Somma stabilita in base a scelte del Comandante"
+    ]
+  }
+];
+
+// Fisher-Yates shuffle per randomizzare le opzioni e memorizzare la posizione della corretta
+function shuffleAnswers(q) {
+  const answers = q.a.map((v,i) => ({t:v, correct: i===0}));
+  for (let i = answers.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [answers[i], answers[j]] = [answers[j], answers[i]];
+  }
+  return answers;
+}
+
+function renderQuiz() {
+  const container = document.getElementById('quiz-container');
+  questions.forEach((q, idx) => {
+    const block = document.createElement('div');
+    block.className = 'question-block';
+    block.innerHTML = `<div class="question">${idx+1}. ${q.q}</div>`;
+    const ul = document.createElement('ul');
+    ul.className = 'answers';
+    const shuffled = shuffleAnswers(q);
+    shuffled.forEach((ans, j) => {
+      const li = document.createElement('li');
+      li.className = 'answer';
+      li.textContent = ans.t;
+      li.onclick = function() {
+        if (li.classList.contains('correct') || li.classList.contains('incorrect')) return;
+        [...ul.children].forEach(el => el.style.pointerEvents='none');
+        if (ans.correct) {
+          li.classList.add('correct');
+          feedback.textContent = "Corretto!";
+          feedback.style.color = "#176a13";
+        } else {
+          li.classList.add('incorrect');
+          ul.querySelectorAll('.answer')[shuffled.findIndex(a=>a.correct)].classList.add('correct');
+          feedback.textContent = "Risposta errata";
+          feedback.style.color = "#b51c1c";
+        }
+      };
+      ul.appendChild(li);
+    });
+    block.appendChild(ul);
+    const feedback = document.createElement('div');
+    feedback.className = 'feedback'; // Vuota all'avvio
+    block.appendChild(feedback);
+    container.appendChild(block);
+  });
+}
+renderQuiz();
+</script>
+</body>
+</html>
